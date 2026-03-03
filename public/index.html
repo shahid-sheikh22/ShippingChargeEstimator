@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shipping Charge Estimator - E-Commerce Logistics</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .status-bar {
+            background: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 1.5em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+            font-weight: 500;
+        }
+
+        .result-value {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .total-charge {
+            font-size: 1.5em;
+            color: #667eea;
+            font-weight: 700;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee;
+            border-left: 4px solid #f44;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .success {
+            background: #efe;
+            border-left: 4px solid #4f4;
+            color: #363;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        footer {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            color: #666;
+            margin-top: 30px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚚 Shipping Charge Estimator</h1>
+            <p class="subtitle">E-Commerce Logistics Management System</p>
+        </header>
+
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span><strong>API Status:</strong> <span id="apiStatus">Checking...</span></span>
+            </div>
+            <div>
+                <span><strong>Backend:</strong> http://localhost:3000</span>
+            </div>
+        </div>
+
+        <div class="main-grid">
+            <!-- Nearest Warehouse Finder -->
+            <div class="card">
+                <h2><span class="icon">📍</span> Find Nearest Warehouse</h2>
+                <div class="form-group">
+                    <label for="seller">Seller</label>
+                    <select id="seller">
+                        <option value="">Select Seller</option>
+                        <option value="seller-001">Amit Electronics (Delhi)</option>
+                        <option value="seller-002">Fashion Hub (Mumbai)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="product">Product</label>
+                    <select id="product">
+                        <option value="">Select Product</option>
+                        <option value="prod-001">Samsung LED TV 43" (8.5 kg)</option>
+                        <option value="prod-002">Sony Headphones (0.5 kg)</option>
+                        <option value="prod-003">Cotton T-Shirt Pack (1.2 kg)</option>
+                        <option value="prod-004">Laptop Dell Inspiron (2.3 kg)</option>
+                    </select>
+                </div>
+                <button onclick="findWarehouse()">Find Nearest Warehouse</button>
+                <div id="warehouseResult"></div>
+            </div>
+
+            <!-- Shipping Charge Calculator -->
+            <div class="card">
+                <h2><span class="icon">💰</span> Calculate Shipping Charge</h2>
+                <div class="form-group">
+                    <label for="warehouse">Warehouse</label>
+                    <select id="warehouse">
+                        <option value="">Select Warehouse</option>
+                        <option value="wh-001">Delhi North Warehouse</option>
+                        <option value="wh-002">Mumbai Central Warehouse</option>
+                        <option value="wh-003">Bangalore Tech Park Warehouse</option>
+                        <option value="wh-004">Chennai Port Warehouse</option>
+                        <option value="wh-005">Kolkata East Warehouse</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="customer">Customer</label>
+                    <select id="customer">
+                        <option value="">Select Customer</option>
+                        <option value="cust-001">Kumar Kirana Store (Delhi)</option>
+                        <option value="cust-002">Sharma Retail Hub (Mumbai)</option>
+                        <option value="cust-003">Patel Trading Co (Bangalore)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="deliverySpeed">Delivery Speed</label>
+                    <select id="deliverySpeed">
+                        <option value="standard">Standard (₹10 base)</option>
+                        <option value="express">Express (₹10 + ₹1.2/kg)</option>
+                    </select>
+                </div>
+                <button onclick="calculateShipping()">Calculate Shipping</button>
+                <div id="shippingResult"></div>
+            </div>
+
+            <!-- Combined Calculator -->
+            <div class="card">
+                <h2><span class="icon">🎯</span> End-to-End Calculator</h2>
+                <div class="form-group">
+                    <label for="combinedSeller">Seller</label>
+                    <select id="combinedSeller">
+                        <option value="">Select Seller</option>
+                        <option value="seller-001">Amit Electronics (Delhi)</option>
+                        <option value="seller-002">Fashion Hub (Mumbai)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="combinedCustomer">Customer</label>
+                    <select id="combinedCustomer">
+                        <option value="">Select Customer</option>
+                        <option value="cust-001">Kumar Kirana Store (Delhi)</option>
+                        <option value="cust-002">Sharma Retail Hub (Mumbai)</option>
+                        <option value="cust-003">Patel Trading Co (Bangalore)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="combinedProduct">Product</label>
+                    <select id="combinedProduct">
+                        <option value="">Select Product</option>
+                        <option value="prod-001">Samsung LED TV 43" (8.5 kg)</option>
+                        <option value="prod-002">Sony Headphones (0.5 kg)</option>
+                        <option value="prod-003">Cotton T-Shirt Pack (1.2 kg)</option>
+                        <option value="prod-004">Laptop Dell Inspiron (2.3 kg)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="combinedSpeed">Delivery Speed</label>
+                    <select id="combinedSpeed">
+                        <option value="standard">Standard</option>
+                        <option value="express">Express</option>
+                    </select>
+                </div>
+                <button onclick="calculateCombined()">Calculate Full Estimate</button>
+                <div id="combinedResult"></div>
+            </div>
+        </div>
+
+        <footer>
+            <p><strong>Shipping Charge Estimator</strong> | Production-Grade Backend API</p>
+            <p>Built with TypeScript, Express.js & Clean Architecture</p>
+        </footer>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:3000';
+
+        // Check API health on load
+        async function checkAPIHealth() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/health`);
+                const data = await response.json();
+                if (data.success) {
+                    document.getElementById('apiStatus').innerHTML = '<span style="color: #10b981;">✓ Connected</span>';
+                }
+            } catch (error) {
+                document.getElementById('apiStatus').innerHTML = '<span style="color: #ef4444;">✗ Disconnected</span>';
+            }
+        }
+
+        // Find nearest warehouse
+        async function findWarehouse() {
+            const sellerId = document.getElementById('seller').value;
+            const productId = document.getElementById('product').value;
+            const resultDiv = document.getElementById('warehouseResult');
+
+            if (!sellerId || !productId) {
+                resultDiv.innerHTML = '<div class="error">Please select both seller and product</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Finding nearest warehouse...</p></div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/warehouse/nearest?sellerId=${sellerId}&productId=${productId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const warehouse = data.data.warehouse;
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <div class="result-item">
+                                <span class="result-label">Warehouse</span>
+                                <span class="result-value">${warehouse.name}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Code</span>
+                                <span class="result-value">${warehouse.code}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Location</span>
+                                <span class="result-value">${warehouse.city}, ${warehouse.state}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Coordinates</span>
+                                <span class="result-value">${warehouse.location.latitude.toFixed(4)}, ${warehouse.location.longitude.toFixed(4)}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Contact</span>
+                                <span class="result-value">${warehouse.contactPerson}</span>
+                            </div>
+                            ${data.data.fromCache ? '<span class="badge">From Cache</span>' : ''}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.error.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Calculate shipping charge
+        async function calculateShipping() {
+            const warehouseId = document.getElementById('warehouse').value;
+            const customerId = document.getElementById('customer').value;
+            const deliverySpeed = document.getElementById('deliverySpeed').value;
+            const resultDiv = document.getElementById('shippingResult');
+
+            if (!warehouseId || !customerId) {
+                resultDiv.innerHTML = '<div class="error">Please select warehouse and customer</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Calculating shipping charge...</p></div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/shipping-charge?warehouseId=${warehouseId}&customerId=${customerId}&deliverySpeed=${deliverySpeed}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const calc = data.data;
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <div class="result-item">
+                                <span class="result-label">Distance</span>
+                                <span class="result-value">${calc.distance} km</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Weight</span>
+                                <span class="result-value">${calc.weight} kg</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Transport Mode</span>
+                                <span class="result-value">${calc.transportMode.replace('_', ' ').toUpperCase()}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Delivery Speed</span>
+                                <span class="result-value">${calc.deliverySpeed.toUpperCase()}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Base Shipping</span>
+                                <span class="result-value">₹${calc.baseShippingCost.toFixed(2)}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Speed Charge</span>
+                                <span class="result-value">₹${calc.deliverySpeedCharge.toFixed(2)}</span>
+                            </div>
+                            <hr style="margin: 10px 0; border: none; border-top: 2px solid #667eea;">
+                            <div class="result-item">
+                                <span class="result-label" style="font-size: 1.2em;">Total Charge</span>
+                                <span class="total-charge">₹${calc.totalShippingCharge.toFixed(2)}</span>
+                            </div>
+                            ${data.data.fromCache ? '<span class="badge">From Cache</span>' : ''}
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.error.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Calculate combined
+        async function calculateCombined() {
+            const sellerId = document.getElementById('combinedSeller').value;
+            const customerId = document.getElementById('combinedCustomer').value;
+            const productId = document.getElementById('combinedProduct').value;
+            const deliverySpeed = document.getElementById('combinedSpeed').value;
+            const resultDiv = document.getElementById('combinedResult');
+
+            if (!sellerId || !customerId || !deliverySpeed) {
+                resultDiv.innerHTML = '<div class="error">Please fill all required fields</div>';
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="loading"><div class="spinner"></div><p>Calculating full estimate...</p></div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/v1/shipping-charge/calculate`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        sellerId,
+                        customerId,
+                        deliverySpeed,
+                        productId: productId || undefined
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const warehouse = data.data.nearestWarehouse;
+                    const details = data.data.shippingDetails;
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <h3 style="color: #667eea; margin-bottom: 15px;">📦 Warehouse Selected</h3>
+                            <div class="result-item">
+                                <span class="result-label">Warehouse</span>
+                                <span class="result-value">${warehouse.name}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Location</span>
+                                <span class="result-value">${warehouse.city}</span>
+                            </div>
+                            
+                            <h3 style="color: #667eea; margin: 15px 0;">🚚 Shipping Details</h3>
+                            <div class="result-item">
+                                <span class="result-label">Distance</span>
+                                <span class="result-value">${details.distance} km</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Weight</span>
+                                <span class="result-value">${details.weight} kg</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Transport</span>
+                                <span class="result-value">${details.transportMode.replace('_', ' ').toUpperCase()}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Speed</span>
+                                <span class="result-value">${details.deliverySpeed.toUpperCase()}</span>
+                            </div>
+                            
+                            <hr style="margin: 15px 0; border: none; border-top: 2px solid #667eea;">
+                            <div class="result-item">
+                                <span class="result-label" style="font-size: 1.3em;">Final Shipping Charge</span>
+                                <span class="total-charge" style="font-size: 1.8em;">₹${data.data.shippingCharge.toFixed(2)}</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">${data.error.message}</div>`;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Check API health on page load
+        checkAPIHealth();
+        setInterval(checkAPIHealth, 30000); // Check every 30 seconds
+    </script>
+</body>
+</html>
